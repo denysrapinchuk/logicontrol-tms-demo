@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LogiControl TMS — Interactive Case Study</title>
+  <style>
+    :root {
+      --bg-cashmere: #f4f2eb;
+      --bg-stone: #e2dfd5;
+      --bg-card-light: #fbf9f2;
+      --bg-dark-canvas: #161f2c;
+      --bg-dark-card: #202c26;
+      --bg-olive-header: #264027;
+      --bg-olive-deep: #14532d;
+      --text-espresso: #36261a;
+      --text-walnut: #5c4028;
+      --text-taupe: #786c5e;
+      --text-cream: #f5f5f4;
+      --text-muted: #94a3b8;
+      --accent-gold: #d97706;
+      --accent-gold-bright: #fbbf24;
+      --accent-burgundy: #6b1d2f;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --stage-bg: radial-gradient(circle at 20% 15%, #243828 0%, #111827 55%, #0b1019 100%);
+      --panel-bg: #202c26;
+      --panel-border: rgba(217, 119, 6, 0.35);
+      --text-main: #f5f5f4;
+      --text-sub: #cbd5e1;
+      --row-border: rgba(245, 245, 244, 0.1);
+      --app-bg: #161f2c;
+    }
+
+    body.light-theme {
+      --stage-bg: radial-gradient(circle at 20% 15%, #fbf9f2 0%, #e5e1d5 100%);
+      --panel-bg: #fbf9f2;
+      --panel-border: rgba(92, 64, 40, 0.22);
+      --text-main: #36261a;
+      --text-sub: #5c4028;
+      --row-border: rgba(92, 64, 40, 0.14);
+      --app-bg: #f4f2eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--stage-bg);
+      color: var(--text-main);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* --- TOP STUDIO BAR --- */
+    .studio-top {
+      height: 52px;
+      background: var(--bg-olive-header);
+      border-bottom: 2px solid var(--accent-gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      color: var(--text-cream);
+      flex-shrink: 0;
+      z-index: 100;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .studio-brand { display: flex; align-items: center; gap: 10px; }
+    .studio-brand-text { display: flex; flex-direction: column; line-height: 1.05; }
+    .studio-brand-title { font-size: 15px; font-weight: 900; letter-spacing: 0.8px; }
+    .studio-brand-sub { font-size: 9px; font-weight: 700; letter-spacing: 2px; color: var(--accent-gold-bright); text-transform: uppercase; }
+
+    .studio-progress { display: flex; align-items: center; gap: 8px; }
+    .step-pill {
+      height: 7px; width: 34px; border-radius: 4px;
+      background: rgba(245, 245, 244, 0.18);
+      overflow: hidden; cursor: pointer; position: relative;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .step-pill.active { width: 58px; background: rgba(251, 191, 36, 0.28); }
+    .step-pill.done { background: var(--accent-gold); }
+    .step-pill-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: var(--accent-gold-bright);
+    }
+    .scene-counter { font-size: 12px; font-weight: 800; color: var(--accent-gold-bright); margin-left: 8px; min-width: 44px; }
+
+    .studio-controls { display: flex; align-items: center; gap: 6px; }
+    .ctrl-btn {
+      height: 32px; min-width: 34px; padding: 0 10px;
+      border-radius: 7px; border: 1px solid rgba(245,245,244,0.22);
+      background: rgba(245,245,244,0.1); color: var(--text-cream);
+      font-weight: 800; font-size: 12.5px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .ctrl-btn:hover { background: rgba(245,245,244,0.2); border-color: var(--accent-gold-bright); }
+    .ctrl-btn.primary { background: var(--accent-gold); color: #161f2c; border-color: var(--accent-gold-bright); }
+    .ctrl-btn.primary:hover { background: var(--accent-gold-bright); }
+
+    /* --- MAIN VIEWPORT --- */
+    .stage-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px 14px 24px;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .scene-header {
+      width: 100%; max-width: 1200px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; flex-shrink: 0;
+    }
+    .scene-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(217, 119, 6, 0.18); border: 1px solid var(--accent-gold);
+      color: var(--accent-gold-bright); padding: 4px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.4px;
+    }
+    body.light-theme .scene-badge { color: #b45309; background: rgba(217, 119, 6, 0.12); }
+    .scene-title { font-size: 22px; font-weight: 800; letter-spacing: -0.2px; }
+
+    /* --- SCENE CANVAS --- */
+    .scene-canvas {
+      flex: 1;
+      width: 100%; max-width: 1200px;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      animation: sceneFade 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes sceneFade {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* --- CALLOUT BANNER (BOTTOM TOOLTIP) --- */
+    .callout-bar {
+      width: 100%; max-width: 1200px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-left: 5px solid var(--accent-gold);
+      border-radius: 10px;
+      padding: 11px 16px;
+      margin-top: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      flex-shrink: 0;
+    }
+    .callout-text { font-size: 13.5px; line-height: 1.4; color: var(--text-main); }
+    .callout-text b { color: var(--accent-gold-bright); }
+    body.light-theme .callout-text b { color: #b45309; }
+    .callout-tags { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+    .c-tag {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 6px;
+      background: rgba(38, 64, 39, 0.45); border: 1px solid rgba(217, 119, 6, 0.35);
+      color: var(--text-cream); white-space: nowrap;
+    }
+    body.light-theme .c-tag { background: #e2dfd5; color: #36261a; }
+
+    /* --- DEVICE MOCKUPS (DESKTOP & PHONE) --- */
+    .desktop-frame {
+      flex: 1; height: 100%; max-height: 495px;
+      background: var(--app-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 14px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.42);
+      position: relative;
+    }
+    .phone-frame {
+      width: 300px; flex-shrink: 0; height: 100%; max-height: 495px;
+      background: var(--app-bg);
+      border: 4px solid #2b384b;
+      border-radius: 26px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.5);
+      position: relative;
+    }
+    body.light-theme .phone-frame { border-color: #5c4028; }
+    .phone-notch {
+      height: 18px; background: #111827;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .phone-notch-pill { width: 64px; height: 6px; border-radius: 4px; background: #334155; }
+
+    /* --- APP UI REPLICA STYLES --- */
+    .mock-app-hdr {
+      background: var(--bg-olive-header); color: var(--text-cream);
+      padding: 7px 12px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1.5px solid var(--accent-gold); font-size: 12px; flex-shrink: 0; gap: 6px;
+    }
+    .mock-tabs { display: flex; gap: 5px; }
+    .mock-tab {
+      padding: 4px 9px; border-radius: 5px; font-weight: 700; font-size: 11px;
+      background: rgba(245,245,244,0.1); border: 1px solid rgba(245,245,244,0.15);
+    }
+    .mock-tab.active { background: var(--accent-gold); color: #161f2c; border-color: var(--accent-gold-bright); }
+    .mock-date-pill {
+      background: #f4f2eb; color: #36261a; font-weight: 800; font-size: 11px;
+      padding: 3px 9px; border-radius: 4px; border: 1px solid var(--accent-gold);
+    }
+
+    /* --- TABLES --- */
+    .m-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .m-table th {
+      background: var(--bg-olive-header); color: var(--text-cream);
+      padding: 6px 8px; text-align: left; font-weight: 700;
+      border-bottom: 2px solid var(--accent-gold); white-space: nowrap;
+    }
+    .m-table td {
+      padding: 6px 8px; border-bottom: 1px solid var(--row-border);
+      color: var(--text-main); vertical-align: middle; line-height: 1.25;
+    }
+    .m-expand {
+      background: rgba(217, 119, 6, 0.1);
+      border-left: 3px solid var(--accent-gold);
+      padding: 7px 10px; font-size: 11px; line-height: 1.45;
+      animation: expandDown 0.35s ease;
+    }
+    @keyframes expandDown { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* --- CARDS & METRICS --- */
+    .hero-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 22px; width: 100%; height: 100%; max-height: 480px; }
+    .hero-card {
+      background: var(--panel-bg); border: 1px solid var(--panel-border);
+      border-radius: 16px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.28);
+    }
+    .hero-card.before { border-top: 5px solid var(--accent-burgundy); }
+    .hero-card.after { border-top: 5px solid var(--accent-green); }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .metric-box {
+      background: rgba(38, 64, 39, 0.25); border: 1px solid var(--panel-border);
+      border-radius: 10px; padding: 12px 10px; text-align: center;
+    }
+    body.light-theme .metric-box { background: #e2dfd5; }
+    .metric-val { font-size: 22px; font-weight: 900; color: var(--accent-gold-bright); }
+    body.light-theme .metric-val { color: #b45309; }
+    .metric-lbl { font-size: 11px; font-weight: 700; color: var(--text-sub); margin-top: 2px; }
+
+    /* --- ARCHITECTURE SCHEMA (SCENE 2) --- */
+    .arch-grid { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 18px; width: 100%; height: 100%; max-height: 480px; }
+    .db-nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .db-node {
+      background: var(--app-bg); border: 1px solid var(--panel-border); border-left: 4px solid var(--accent-gold);
+      border-radius: 8px; padding: 9px 10px; font-size: 11.5px;
+    }
+    .db-node-name { font-weight: 800; color: var(--accent-gold-bright); font-family: monospace; font-size: 12px; }
+    body.light-theme .db-node-name { color: #14532d; }
+    .db-node-desc { font-size: 10.5px; color: var(--text-sub); margin-top: 3px; }
+
+    /* --- TIMELINE & CONFLICT PULSE (SCENE 4) --- */
+    .tl-board { display: flex; flex: 1; overflow: hidden; font-size: 11px; }
+    .tl-hours { width: 46px; background: rgba(0,0,0,0.16); border-right: 1px solid var(--row-border); flex-shrink: 0; }
+    .tl-h { height: 42px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 10px; border-bottom: 1px solid var(--row-border); }
+    .tl-cols { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); }
+    .tl-col { border-right: 1px dashed var(--row-border); position: relative; }
+    .tl-col-hdr {
+      height: 30px; background: var(--bg-olive-header); color: var(--text-cream);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px;
+      border-bottom: 1.5px solid var(--accent-gold);
+    }
+    .tl-card {
+      position: absolute; left: 4px; right: 4px; border-radius: 6px; padding: 5px 6px;
+      border: 1px solid rgba(255,255,255,0.15); border-left: 4px solid var(--accent-gold);
+      background: #313d2f; color: #f5f5f4; font-size: 10px; line-height: 1.25;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    body.light-theme .tl-card { background: #fbf9f2; color: #36261a; border-color: rgba(92,64,40,0.2); }
+    .tl-card.inprog { background: #1e462d; border-left-color: #4ade80; }
+    body.light-theme .tl-card.inprog { background: #e2ece0; border-left-color: #14532d; }
+    .tl-card.night { background: #283a52; border-left-color: #f59e0b; color: #f5f5f4 !important; }
+    .tl-card.conflict { border-left-color: #ef4444 !important; animation: conflictPulse 1.4s infinite; }
+    @keyframes conflictPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.85); }
+      70% { box-shadow: 0 0 0 11px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .tl-vac {
+      position: absolute; top: 30px; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(45deg, rgba(120,108,94,0.14), rgba(120,108,94,0.14) 8px, rgba(226,223,213,0.18) 8px, rgba(226,223,213,0.18) 16px);
+      border-left: 3px solid var(--accent-gold);
+    }
+
+    /* --- SANDBOX DRAG ANIMATION (SCENE 5) --- */
+    .sb-matrix { flex: 1; display: flex; overflow: hidden; }
+    .sb-days { flex: 1; display: flex; }
+    .sb-day { flex: 1; border-right: 1px solid var(--row-border); display: flex; flex-direction: column; position: relative; }
+    .sb-day.collapsed { flex: 0 0 38px; background: rgba(0,0,0,0.12); align-items: center; }
+    .sb-day-hdr {
+      background: var(--bg-olive-header); color: var(--text-cream); text-align: center;
+      padding: 5px 2px; font-size: 11px; font-weight: 700; border-bottom: 1.5px solid var(--accent-gold);
+    }
+    .sb-side { width: 175px; background: var(--panel-bg); border-left: 1px solid var(--panel-border); padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+    .sb-drag-card {
+      background: var(--app-bg); border: 1px solid var(--accent-gold); border-left: 4px solid var(--accent-gold);
+      border-radius: 6px; padding: 6px 8px; font-size: 10.5px;
+    }
+    .flying-card {
+      position: absolute; z-index: 40; width: 145px; pointer-events: none;
+      background: #1e462d; color: #f5f5f4; border: 1.5px solid #fbbf24; border-left: 4px solid #fbbf24;
+      border-radius: 6px; padding: 6px 8px; font-size: 10.5px; box-shadow: 0 14px 28px rgba(0,0,0,0.45);
+      animation: flyDrop 3.6s ease-in-out infinite;
+    }
+    @keyframes flyDrop {
+      0%, 15% { right: 16px; top: 82px; opacity: 1; transform: scale(1); }
+      55%, 80% { right: 270px; top: 175px; opacity: 1; transform: scale(1.03); }
+      95%, 100% { right: 270px; top: 175px; opacity: 0; transform: scale(0.95); }
+    }
+
+    /* --- FLEET CARDS (SCENE 6) --- */
+    .fleet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 12px; }
+    .f-card {
+      background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 10px;
+      border-top: 5px solid var(--accent-green); overflow: hidden; font-size: 11px;
+    }
+    .f-card.yellow { border-top-color: #f59e0b; }
+    .f-card.red { border-top-color: #ef4444; }
+    .f-card-hdr { background: rgba(38,64,39,0.28); padding: 7px 10px; display: flex; justify-content: space-between; font-weight: 800; }
+    body.light-theme .f-card-hdr { background: #e2dfd5; }
+    .f-card-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+
+    /* --- TELEGRAM CARDS (SCENE 8) --- */
+    .tg-screen {
+      flex: 1; background: #0e1621; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      overflow-y: auto; color: #f5f5f4; font-size: 11px;
+    }
+    .tg-msg {
+      background: #182533; border-radius: 10px 10px 10px 3px; padding: 8px 10px;
+      border: 1px solid rgba(255,255,255,0.06); line-height: 1.38;
+    }
+    .tg-quote {
+      background: rgba(255,255,255,0.05); border-left: 3px solid #f59e0b;
+      border-radius: 4px; padding: 5px 8px; margin-top: 5px; position: relative;
+    }
+    .tg-inline-btn {
+      margin-top: 6px; width: 100%; padding: 6px; text-align: center;
+      background: rgba(255,255,255,0.09); border-radius: 6px; font-weight: 700;
+      font-size: 10.5px; color: #fde68a; border: 1px solid rgba(251,191,36,0.3);
+    }
+
+    /* --- VIRTUAL CURSOR --- */
+    .v-cursor {
+      position: absolute; width: 22px; height: 22px; z-index: 90; pointer-events: none;
+      transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1), top 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.5));
+      opacity: 0;
+    }
+    .v-cursor.show { opacity: 1; }
+    .v-cursor-ring {
+      position: absolute; left: -6px; top: -6px; width: 24px; height: 24px;
+      border-radius: 50%; border: 2px solid var(--accent-gold-bright);
+      animation: clickRing 1.2s ease-out infinite;
+    }
+    @keyframes clickRing {
+      0% { transform: scale(0.5); opacity: 1; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    .dot.g { background: #22c55e; } .dot.y { background: #f59e0b; } .dot.r { background: #ef4444; }
+    .pill-mini { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <!-- TOP STUDIO CONTROLS -->
+  <div class="studio-top">
+    <div class="studio-brand">
+      <svg width="30" height="30" viewBox="0 0 40 40" fill="none">
+        <rect x="2" y="2" width="36" height="36" rx="8" fill="#14532d" stroke="#d97706" stroke-width="2.5"/>
+        <path d="M8 25V14C8 12.9 8.9 12 10 12H23V25H8Z" fill="#f5f5f4"/>
+        <path d="M23 16H28.5L32 20.5V25H23V16Z" fill="#d97706"/>
+        <circle cx="13.5" cy="26.5" r="3" fill="#1e293b" stroke="#d97706" stroke-width="2"/>
+        <circle cx="27.5" cy="26.5" r="3" fill="#1e293b" stroke="#d97706" stroke-width="2"/>
+      </svg>
+      <div class="studio-brand-text">
+        <span class="studio-brand-title">LogiControl TMS</span>
+        <span class="studio-brand-sub" id="hudSub">INTERACTIVE CASE STUDY</span>
+      </div>
+    </div>
+
+    <div class="studio-progress" id="progressBar"></div>
+
+    <div class="studio-controls">
+      <button class="ctrl-btn primary" id="btnPlay" onclick="togglePlay()">▶ Play</button>
+      <button class="ctrl-btn" onclick="stepScene(-1)" title="Previous">◀</button>
+      <button class="ctrl-btn" onclick="stepScene(1)" title="Next">▶</button>
+      <button class="ctrl-btn" id="btnLang" onclick="toggleLang()">DE</button>
+      <button class="ctrl-btn" id="btnTheme" onclick="toggleTheme()" title="Light / Dark">☀️</button>
+    </div>
+  </div>
+
+  <!-- MAIN PRESENTATION STAGE -->
+  <div class="stage-wrap">
+    <div class="scene-header">
+      <div class="scene-title" id="sceneTitle"></div>
+      <div class="scene-badge" id="sceneBadge"></div>
+    </div>
+
+    <div class="scene-canvas" id="sceneCanvas"></div>
+
+    <!-- Animated Virtual Cursor -->
+    <div class="v-cursor" id="vCursor">
+      <div class="v-cursor-ring"></div>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#fbbf24" stroke="#161f2c" stroke-width="1.8">
+        <path d="M4 2L20 11L12 13L9 21L4 2Z"/>
+      </svg>
+    </div>
+
+    <div class="callout-bar">
+      <div class="callout-text" id="calloutText"></div>
+      <div class="callout-tags" id="calloutTags"></div>
+    </div>
+  </div>
+  
+  <script>
+    let lang = 'de'; // Немецкий в приоритете по умолчанию
+    let isDark = true;
+    let curIdx = 0;
+    let isPlaying = false;
+    let sceneTimer = null;
+    let progressAnim = null;
+    const SCENE_DURATION = 5500; // 8.5 сек на сцену (идеальный темп для записи видео ~68 сек)
+
+    // --- 100% NDA-SAFE СЛОВАРЬ (DE / EN) БЕЗ ЕДИНОГО РЕАЛЬНОГО ИМЕНИ, ГОРОДА ИЛИ КЛИЕНТА ---
+    const T = {
+      de: {
+        hudSub: "INTERAKTIVE FALLSTUDIE • MÄRZ – NOVEMBER 2026",
+        play: "▶ Play", pause: "⏸ Pause",
+        drv: "Fahrer", route: "Route", extra: "Extra-Route", night: "Nacht-Route",
+        model: "Marke-Model", scanner: "Scanner", fuelCard: "Tankkarte", ins: "Versicherung",
+        zones: ["Zone Nord", "Zone Ost", "Zone Süd", "Zone West", "Hub Zentral"],
+        days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+        scenes: [
+          {
+            badge: "PHASE 1 • BUSINESS-ANALYSE & ARCHITEKTUR",
+            title: "Vom Chat-Chaos zur eigenen Cloud-TMS für €0 / Monat",
+            callout: "<b>März 2026 — Eigeninitiative im laufenden Betrieb:</b> Vollständige Prozessanalyse für Disponenten, Fahrer & Geschäftsführung. Ziel: eine skalierbare ERP/TMS-Plattform ohne monatliche SaaS-Lizenzkosten.",
+            tags: ["Prozessanalyse", "€0/Monat SaaS", "Skalierbar 3–5 Jahre"]
+          },
+          {
+            badge: "PHASE 2 • DATENBANK-ENGINEERING & V8-KERN",
+            title: "Relationale Datenbank (9 Tabellen) & Batch-Engine (< 1 Sek.)",
+            callout: "<b>Datenarchitektur & Digitalisierung:</b> Entwurf von 9 verknüpften Tabellen in Google Sheets, PDF-Routenarchiv in Google Drive, automatische Tarif- & Schichtberechnung sowie Monatsabschluss mit Global-Archiv.",
+            tags: ["9 Tabellen DB", "Google Apps Script V8", "RAM-Batch < 1s"]
+          },
+          {
+            badge: "PHASE 3 • EXECUTIVE DASHBOARD (📊 ÜBERSICHT)",
+            title: "Geschäftsführer-Dashboard: Alles auf einem Bildschirm",
+            callout: "<b>Live-Überblick (PC & Smartphone):</b> Kompakte einklappbare Menüleiste, Live-Status jeder einzelnen Tour per Vektor-Icon, Klick auf Fahrer zeigt den Wochenplan — komplett in Hell- & Dunkelmodus.",
+            tags: ["Executive View", "Live-Status-Icons", "DE / EN / RU"]
+          },
+          {
+            badge: "PHASE 4 • DISPOSITIONS-TIMELINE (📅 TAG)",
+            title: "24h-Tagesplan: Konflikterkennung, Splitting & Schnellsuche",
+            callout: "<b>Disponenten-Arbeitsplatz:</b> Automatischer Duplikatschutz, pulsierende Konfliktwarnung bei Überschneidungen, Tourenteilung (Split), Urlaubs-Sperren und globale Suche nach Scannern & Tankkarten.",
+            tags: ["24h Timeline", "Konfliktschutz", "Tour-Splitting"]
+          },
+          {
+            badge: "PHASE 5 • WOCHEN-MATRIX (🧩 WOCHE / SANDBOX)",
+            title: "7-Tage-Planungsmatrix mit Drag & Drop",
+            callout: "<b>Wochen-Sandbox:</b> Alle 7 Wochentage auf einem Blick, einzelne Tage klappbar, Drag & Drop für Extra-Routen mit automatischer Wochentagsprüfung und 1-Klick-Veröffentlichung ins Live-Log.",
+            tags: ["True Matrix 7 Tage", "Drag & Drop", "1-Klick-Publish"]
+          },
+          {
+            badge: "PHASE 6 • FUHRPARK-INTELLIGENZ (🚘 FUHRPARK)",
+            title: "360°-Fuhrparkkontrolle & Kennzeichen-Historie (Old → Live)",
+            callout: "<b>Wartung & Historie:</b> Chronologische KM-Stand-Verfolgung aus Übergaben, Ampelsystem für Service, Reifen & TÜV sowie lückenlose Kennzeichen-Umregistrierung (Archivstatus „Old“) ohne Datenverlust.",
+            tags: ["Ampelsystem", "Service & TÜV", "Old → Live Historie"]
+          },
+          {
+            badge: "PHASE 7 • MOBILES FAHRER-COCKPIT («ON THE ROAD»)",
+            title: "Ergonomische Fahrer-App: Übergabe in 15 Sekunden",
+            callout: "<b>Entwickelt für den Einsatz im Fahrzeug:</b> Vorausgefüllte Fahrzeug- & Scanner-Übergabe, monatliche Checklisten sowie smarte Urlaubs-, Freistellungs- und stundengenaue Tauschanfragen.",
+            tags: ["Mobile-First UX", "15-Sek. Übergabe", "Stunden-Tausch"]
+          },
+          {
+            badge: "PHASE 8 • TELEGRAM-BOT & N8N-AUTOMATISIERUNG",
+            title: "Echtzeit-Ökosystem (n8n + Telegram WebApp) & Ergebnisse",
+            callout: "<b>Vollautomatisierte Kommunikation:</b> 2FA-Login ohne Passwort, täglicher 19:00-Dienstplan in der Fahrersprache, 30-Min.-Wecker mit PDF-Route und interaktive Vertretungsbörse per Knopfdruck.",
+            tags: ["n8n Orchestrierung", "Telegram WebApp", "Open to Projects"]
+          }
+        ]
+      },
+      en: {
+        hudSub: "INTERACTIVE CASE STUDY • MARCH – NOVEMBER 2026",
+        play: "▶ Play", pause: "⏸ Pause",
+        drv: "Driver", route: "Route", extra: "Extra-Route", night: "Night-Route",
+        model: "Make-Model", scanner: "Scanner", fuelCard: "Fuel Card", ins: "Insurance",
+        zones: ["North Zone", "East Zone", "South Zone", "West Zone", "Central Hub"],
+        days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+        scenes: [
+          {
+            badge: "PHASE 1 • BUSINESS ANALYSIS & ARCHITECTURE",
+            title: "From Messenger Chaos to a Custom Cloud TMS at €0 / Month",
+            callout: "<b>March 2026 — Self-Initiated Inside Operations:</b> Deep workflow analysis across dispatchers, drivers & leadership. Goal: build a scalable zero-license-cost ERP/TMS platform ready for 3–5 years of growth.",
+            tags: ["Process Audit", "€0/mo SaaS Cost", "Scalable Cloud"]
+          },
+          {
+            badge: "PHASE 2 • DATABASE ENGINEERING & V8 CORE",
+            title: "Relational Database (9 Tables) & In-Memory Engine (< 1 sec)",
+            callout: "<b>Data Engineering & Digitization:</b> Designed 9 linked tables in Google Sheets, PDF route knowledge base on Drive, automated shift/hourly rate engine, selective field recalculation & external archive rollover.",
+            tags: ["9-Table Schema", "Apps Script V8", "RAM Batch < 1s"]
+          },
+          {
+            badge: "PHASE 3 • EXECUTIVE DASHBOARD (📊 SUMMARY)",
+            title: "Executive Overview: Company Pulse on One Screen",
+            callout: "<b>Real-Time Control (Desktop & Mobile):</b> Collapsible Office-style header, crisp vector status icons per individual route, 1-tap driver weekly schedule expansion — in both Dark & Light themes.",
+            tags: ["Executive View", "Live Status Icons", "DE / EN / RU"]
+          },
+          {
+            badge: "PHASE 4 • DISPATCHER TIMELINE (📅 DAY)",
+            title: "24h Daily Board: Conflict Detection, Splitting & Global Search",
+            callout: "<b>Dispatcher Command Center:</b> Hard duplicate blocking, pulsating overlap alerts, mid-shift route splitting, vacation overlays, and instant global search by route, vehicle, scanner, or fuel card.",
+            tags: ["24h Timeline", "Conflict Shield", "Tour Splitting"]
+          },
+          {
+            badge: "PHASE 5 • WEEKLY MATRIX (🧩 WEEK / SANDBOX)",
+            title: "7-Day Planning Matrix with Drag & Drop",
+            callout: "<b>Weekly Sandbox:</b> True 7-column matrix with collapsible days, Drag & Drop assignment of unassigned extra routes with allowed-day validation, and 1-click publishing to the live schedule.",
+            tags: ["True 7-Day Matrix", "Drag & Drop", "1-Click Publish"]
+          },
+          {
+            badge: "PHASE 6 • SMART FLEET HEALTH (🚘 FLEET)",
+            title: "360° Fleet Tracking & Plate Re-Registration (Old → Live)",
+            callout: "<b>Zero-Loss Fleet History:</b> Chronological ODO tracking from handovers, traffic-light alerts for service, tires & inspections, plus seamless plate re-registration archiving old plates under 'Old' status.",
+            tags: ["Health Traffic Light", "Service & TÜV", "Old → Live History"]
+          },
+          {
+            badge: "PHASE 7 • MOBILE DRIVER CABINET («ON THE ROAD»)",
+            title: "Driver-First Mobile App: 15-Second Shift Handover",
+            callout: "<b>Built for Cab Ergonomics:</b> Pre-filled vehicle & scanner handover, monthly inspection checklists with auto-alerts, and smart vacation, day-off & hourly shift-swap requests.",
+            tags: ["Mobile-First UX", "15-sec Handover", "Hourly Swaps"]
+          },
+          {
+            badge: "PHASE 8 • TELEGRAM BOT & N8N AUTOMATION",
+            title: "Real-Time Ecosystem (n8n + Telegram WebApp) & Impact",
+            callout: "<b>Automated Operations:</b> Passwordless 2FA login, daily 19:00 schedule in each driver's language, 30-min pre-tour alarms with PDF links, and an interactive peer-to-peer swap board with 1-click approval.",
+            tags: ["n8n Orchestration", "Telegram WebApp", "Open to Projects"]
+          }
+        ]
+      }
+    };
+
+    // --- ВЕКТОРНЫЕ ИКОНКИ (1:1 КАК В БОЕВОМ ПРИЛОЖЕНИИ) ---
+    function svgLogo(size = 24) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" style="flex-shrink:0;">
+        <rect x="2" y="2" width="36" height="36" rx="8" fill="#14532d" stroke="#d97706" stroke-width="2.5"/>
+        <path d="M8 25V14C8 12.9 8.9 12 10 12H23V25H8Z" fill="#f5f5f4"/>
+        <path d="M23 16H28.5L32 20.5V25H23V16Z" fill="#d97706"/>
+        <circle cx="13.5" cy="26.5" r="3" fill="#1e293b" stroke="#d97706" stroke-width="2"/>
+        <circle cx="27.5" cy="26.5" r="3" fill="#1e293b" stroke="#d97706" stroke-width="2"/>
+      </svg>`;
+    }
+
+    function svgStatus(type) {
+      if (type === 'work') {
+        let c = isDark ? '#4ade80' : '#16a34a';
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`;
+      }
+      if (type === 'done') {
+        let c = isDark ? '#64748b' : '#9ca3af';
+        return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="9 12 11.5 14.5 16 9.5"/></svg>`;
+      }
+      let c = isDark ? '#fbbf24' : '#b45309';
+      return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/><line x1="8" y1="9" x2="11" y2="9"/></svg>`;
+    }
+
+    function svgDoorLogout() {
+      return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11 3H5C4.45 3 4 3.45 4 4V20C4 20.55 4.45 21 5 21H11" stroke="#f5f5f4" stroke-width="2" stroke-linecap="round"/><path d="M5 4L12 2V22L5 20V4Z" fill="rgba(245,245,244,0.22)" stroke="#f5f5f4" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="12" r="1.1" fill="#fbbf24"/><path d="M14 12H21M21 12L18 9M21 12L18 15" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+
+    // --- РЕНДЕР 8 СЦЕН ---
+    function renderSceneHTML(idx) {
+      const L = T[lang];
+      const de = (lang === 'de');
+
+      // СЦЕНА 1: Бизнес-анализ и Zero-Cost Архитектура
+      if (idx === 0) {
+        return `
+          <div class="hero-grid">
+            <div class="hero-card before">
+              <div>
+                <div style="font-size:12px; font-weight:800; color:#ef4444; letter-spacing:1px; margin-bottom:10px;">
+                  ${de ? 'VORHER • OPERATIVE ENGPASS-ANALYSE' : 'BEFORE • OPERATIONAL BOTTLENECKS'}
+                </div>
+                <h3 style="font-size:20px; margin-bottom:16px;">${de ? 'Typische Probleme im wachsenden KMU-Fuhrpark' : 'Typical Challenges in a Growing Logistics Fleet'}</h3>
+                <ul style="list-style:none; display:flex; flex-direction:column; gap:11px; font-size:13.5px; color:var(--text-sub);">
+                  <li>❌ ${de ? 'Unstrukturierte Chat-Nachrichten & manuelle Tabellen' : 'Fragmented messenger chats & manual spreadsheets'}</li>
+                  <li>❌ ${de ? 'Verpasste Service-Intervalle, TÜV-Fristen & Reifenkontrollen' : 'Missed service intervals, inspections & tire wear tracking'}</li>
+                  <li>❌ ${de ? 'Zeitaufwendige Planung von Urlaub, Ausfällen & Schicht-Tausch' : 'Time-consuming coordination of leave & urgent shift swaps'}</li>
+                  <li>❌ ${de ? 'Sprachbarrieren im internationalen Fahrerteam (DE / EN / RU)' : 'Language barriers across multilingual driver teams'}</li>
+                  <li>❌ ${de ? 'Fertige Cloud-TMS kosten €600–€1.500/Monat & passen nicht exakt' : 'Commercial SaaS TMS costs €600–€1,500/mo with rigid workflows'}</li>
+                </ul>
+              </div>
+              <div style="padding:10px 12px; border-radius:8px; background:rgba(107,29,47,0.22); border:1px solid rgba(239,68,68,0.35); font-size:12px; font-weight:700;">
+                🎯 ${de ? 'Mission: Eigene, kostenfreie & skalierbare Lösung aus der Praxis heraus.' : 'Mission: Build a zero-cost, scalable custom system from real operations.'}
+              </div>
+            </div>
+
+            <div class="hero-card after">
+              <div>
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+                  ${svgLogo(42)}
+                  <div>
+                    <div style="font-size:21px; font-weight:900; letter-spacing:0.5px;">LogiControl TMS</div>
+                    <div style="font-size:11px; font-weight:700; color:var(--accent-gold-bright); letter-spacing:1.4px;">
+                      ${de ? 'CUSTOM ERP / TMS • LIVE IM PRODUKTIVBETRIEB' : 'CUSTOM ERP / TMS • LIVE IN PRODUCTION'}
+                    </div>
+                  </div>
+                </div>
+                <p style="font-size:13.5px; line-height:1.5; color:var(--text-sub); margin-bottom:12px;">
+                  ${de
+                    ? 'Von Grund auf konzipiert, strukturiert, mit realen Betriebsdaten aufgebaut und als WebApp + Telegram-Ökosystem nahtlos in den Arbeitsalltag integriert.'
+                    : 'Architected from scratch, digitized with full operational master data, and deployed as a responsive WebApp + Telegram automation ecosystem.'}
+                </p>
+                <div class="metric-row">
+                  <div class="metric-box"><div class="metric-val">23</div><div class="metric-lbl">${de ? 'Fahrer aktiv' : 'Active Drivers'}</div></div>
+                  <div class="metric-box"><div class="metric-val">19</div><div class="metric-lbl">${de ? 'Fahrzeuge' : 'Fleet Vehicles'}</div></div>
+                  <div class="metric-box"><div class="metric-val">50+</div><div class="metric-lbl">${de ? 'Standard- & Extrarouten' : 'Daily & Extra Routes'}</div></div>
+                  <div class="metric-box"><div class="metric-val">€0</div><div class="metric-lbl">${de ? 'SaaS-Abo / Monat' : 'Monthly SaaS Fee'}</div></div>
+                  <div class="metric-box"><div class="metric-val">3</div><div class="metric-lbl">${de ? 'Sprachen (DE/EN/RU)' : 'Languages (DE/EN/RU)'}</div></div>
+                  <div class="metric-box"><div class="metric-val">24/7</div><div class="metric-lbl">${de ? 'Cloud & Mobile' : 'Cloud & Mobile'}</div></div>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                <span class="c-tag">Google Sheets Relational DB</span>
+                <span class="c-tag">Apps Script V8</span>
+                <span class="c-tag">Responsive SPA</span>
+                <span class="c-tag">n8n + Telegram Bot</span>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // СЦЕНА 2: Реляционная БД (9 таблиц) + Пакетный пересчет
+      if (idx === 1) {
+        const tables = de ? [
+          ["1_DRIVERS", "Profile, Grade, Lizenzen, Scanner, TG-ID"],
+          ["2_CARS", "Fuhrpark, Service, TÜV, Reifen, Tankkarten"],
+          ["2_CARS_LOG", "Chronologisches Übergabe- & Wartungslog"],
+          ["2_INSPECTIONS", "Monatliche digitale Fahrzeug-Checklisten"],
+          ["3_ROUTES", "Routenstamm, Wochentage, Tarife, PDF-Links"],
+          ["4_DAILY_LOG", "Produktives Tages- & Leistungsprotokoll"],
+          ["5_RATES", "Stundensätze nach Qualifikationsstufe"],
+          ["6_DRAFT_LOG", "Wochen-Sandbox für Vorabplanung"],
+          ["8_ABSENCES", "Urlaub, Krankheit, Frei & Stunden-Tausch"]
+        ] : [
+          ["1_DRIVERS", "Profiles, Grades, Licenses, Scanners, TG-ID"],
+          ["2_CARS", "Fleet Specs, Service, TÜV, Tires, Fuel Cards"],
+          ["2_CARS_LOG", "Chronological Handover & Maintenance Log"],
+          ["2_INSPECTIONS", "Monthly Digital Vehicle Inspection Reports"],
+          ["3_ROUTES", "Route Master DB, Active Days, Rates, PDFs"],
+          ["4_DAILY_LOG", "Production Daily Operations & Billing Log"],
+          ["5_RATES", "Hourly Rate Matrix by Driver Grade"],
+          ["6_DRAFT_LOG", "Weekly Planning Sandbox Staging Table"],
+          ["8_ABSENCES", "Vacation, Sick Leave, Day Off & Swaps"]
+        ];
+        return `
+          <div class="arch-grid">
+            <div class="hero-card" style="padding:18px;">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--accent-gold-bright); margin-bottom:4px;">
+                  🗄️ ${de ? 'RELATIONALE DATENBANKSTRUKTUR (GOOGLE SHEETS + DRIVE)' : 'RELATIONAL DATABASE ARCHITECTURE (GOOGLE SHEETS + DRIVE)'}
+                </div>
+                <div style="font-size:12px; color:var(--text-sub);">
+                  ${de ? 'Strikte Trennung von Stammdaten, Bewegungsdaten, dynamischen Berichten und externem Langzeit-Archiv:' : 'Strict separation of master data, transactional logs, dynamic reports, and external long-term archive:'}
+                </div>
+                <div class="db-nodes">
+                  ${tables.map(t => `<div class="db-node"><div class="db-node-name">${t[0]}</div><div class="db-node-desc">${t[1]}</div></div>`).join('')}
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px dashed var(--row-border); font-size:11.5px;">
+                <span>📁 <b>Google Drive API:</b> ${de ? 'PDF-Update ohne Link-Änderung' : 'In-place PDF update (constant link)'}</span>
+                <span>☁️ <b>${de ? 'Externes Global-Archiv' : 'External Global Archive'}</b></span>
+              </div>
+            </div>
+
+            <div class="hero-card" style="padding:18px;">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--accent-green); margin-bottom:10px;">
+                  ⚡ ${de ? 'IN-MEMORY BATCH-ENGINE (V8)' : 'IN-MEMORY BATCH ENGINE (V8)'}
+                </div>
+                <div style="background:var(--app-bg); border:1px solid var(--panel-border); border-radius:8px; padding:12px; font-size:12px; display:flex; flex-direction:column; gap:7px;">
+                  <div style="font-weight:800; color:var(--accent-gold-bright);">⚙️ ${de ? 'Selektiver Neuberechnungs-Filter' : 'Selective Recalculation Filter'}</div>
+                  <div style="padding:6px 8px; border:1px solid var(--panel-border); border-radius:5px; font-size:11.5px;">🔍 ${L.route} 4 (${de ? 'oder alle Routen' : 'or all routes'})</div>
+                  <label>☑️ ⏱️ ${de ? 'Start- & Endzeit' : 'Start & End Time'}</label>
+                  <label>☑️ ⏳ ${de ? 'Tourdauer (Std.)' : 'Tour Duration (h)'}</label>
+                  <label>☑️ 💶 ${de ? 'Tag-/Nachttarif & Preis' : 'Day/Night Rate & Price'}</label>
+                  <label>⬜ 👤 ${de ? 'Fahrer überschreiben' : 'Override Driver'}</label>
+                  <label>☑️ 🚘 ${de ? 'Fahrzeug aus Übergabe-Historie' : 'Vehicle from Handover History'}</label>
+                </div>
+              </div>
+              <div style="margin-top:12px; background:rgba(20,83,45,0.35); border:1px solid #22c55e; border-radius:8px; padding:10px; font-size:11.5px; line-height:1.4;">
+                <b>✅ ${de ? 'Ergebnis: 340 Zeilen in 0,8 Sek. aktualisiert' : 'Result: 340 rows recalculated in 0.8 sec'}</b><br>
+                ${de ? 'Inkl. LockService, Monatsabschluss-Backup & automatischer Excel-Statistiken.' : 'With LockService concurrency, monthly rollover backups & auto-generated stats.'}
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // СЦЕНА 3: Дашборд Руководителя (📊 Сводка — ПК + Смартфон)
+      if (idx === 2) {
+        const infoSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+        const rows = [
+          { d: `${L.drv} 1`, c: "AU TO 001", s: `${L.scanner} 1`, r: `${L.route} 1`, t: "06:30–10:15", z: L.zones[0], st: "done", exp: true },
+          { d: `${L.drv} 2`, c: "AU TO 002", s: `${L.scanner} 2`, r: `${L.route} 2`, t: "08:00–13:30", z: L.zones[1], st: "work" },
+          { d: `${L.drv} 3`, c: "AU TO 003", s: `${L.scanner} 3`, r: `${L.route} 3`, t: "09:15–14:45", z: L.zones[2], st: "work" },
+          { d: `${L.drv} 4`, c: "AU TO 004", s: `${L.scanner} 4`, r: `${L.route} 4`, t: "15:00–19:30", z: L.zones[3], st: "plan" },
+          { d: `${L.drv} 5`, c: "AU TO 005", s: `${L.scanner} 5`, r: `${L.night} 1`, t: "19:30–03:15", z: L.zones[4], st: "plan" }
+        ];
+        return `
+          <div class="desktop-frame">
+            <div class="mock-app-hdr">
+              <div style="display:flex; align-items:center; gap:8px;">${svgLogo(24)} <b>LogiControl</b></div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="mock-date-pill">◀ 18.11.2026 (${L.days[2]}) ▶</span>
+                <span class="mock-tab">🔍</span><span class="mock-tab">${lang.toUpperCase()}</span><span class="mock-tab">☀️</span><span class="mock-tab">🔄</span><span class="mock-tab">⌄</span>
+              </div>
+            </div>
+            <div style="padding:10px 12px; display:flex; flex-direction:column; gap:9px; flex:1; overflow:hidden;">
+              <div style="display:flex; justify-content:space-between; align-items:center; background:var(--panel-bg); padding:7px 10px; border-radius:8px; border:1px solid var(--panel-border);">
+                <div style="display:flex; gap:6px;">
+                  <span class="mock-tab active" style="background:var(--bg-olive-header); color:#fde68a;">📍 ${de ? 'Touren' : 'Tours'}</span>
+                  <span class="mock-tab">🚘 ${de ? 'Autos' : 'Cars'}</span>
+                  <span class="mock-tab">🌴 ${de ? 'Tausch' : 'Swaps'}</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <span class="mock-tab">🖨️ ${de ? 'Fahrerplan' : 'Schedule'}</span>
+                  <span class="mock-tab">🖨️ ${de ? 'Fuhrpark' : 'Fleet'}</span>
+                </div>
+              </div>
+              <div style="background:var(--panel-bg); border-radius:8px; border:1px solid var(--panel-border); overflow:hidden;">
+                <table class="m-table">
+                  <tr>
+                    <th>${L.drv}</th>
+                    <th>${de ? 'Auto / Scanner' : 'Car / Scanner'}</th>
+                    <th>${de ? 'Touren' : 'Tours'}</th>
+                    <th style="width:28px; text-align:center;">${infoSvg}</th>
+                  </tr>
+                  ${rows.map(r => `
+                    <tr>
+                      <td><b>${r.d}</b> <span style="font-size:9px; opacity:0.6;">▼</span></td>
+                      <td><b>${r.c}</b><div style="font-size:10px; opacity:0.75; border-top:1px dashed var(--row-border); margin-top:2px; padding-top:2px;">📟 ${r.s}</div></td>
+                      <td><b>${r.r}</b> (${r.t}) • <span style="opacity:0.85;">${r.z}</span> <span style="color:#d97706; font-weight:800;">[📋 PDF]</span></td>
+                      <td style="text-align:center;">${svgStatus(r.st)}</td>
+                    </tr>
+                    ${r.exp ? `<tr><td colspan="4" style="padding:0;"><div class="m-expand"><b>📅 ${de ? 'Standard-Wochentouren:' : 'Standard Weekly Tours:'}</b><br>• <b>${L.route} 1</b> [${L.days[0]}, ${L.days[1]}, ${L.days[2]}, ${L.days[3]}, ${L.days[4]}] — 06:30–10:15 (3.75 h) • ${L.zones[0]}</div></td></tr>` : ''}
+                  `).join('')}
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-frame">
+            <div class="phone-notch"><div class="phone-notch-pill"></div></div>
+            <div class="mock-app-hdr" style="padding:5px 7px;">
+              ${svgLogo(20)}
+              <span class="mock-date-pill" style="font-size:9.5px; padding:2px 5px;">‹ 18.11.26 ›</span>
+              <span style="font-size:10px; font-weight:800;">🔍 ${lang.toUpperCase()} ⌄</span>
+            </div>
+            <div style="padding:7px; display:flex; flex-direction:column; gap:6px; flex:1; overflow:hidden;">
+              <div style="display:flex; gap:4px;">
+                <span class="mock-tab" style="flex:1; text-align:center; font-size:9.5px;">📍 ${de ? 'Touren' : 'Tours'}</span>
+                <span class="mock-tab active" style="flex:1; text-align:center; font-size:9.5px; background:var(--bg-olive-header); color:#fde68a;">🚘 ${de ? 'Autos' : 'Cars'}</span>
+                <span class="mock-tab" style="flex:1; text-align:center; font-size:9.5px;">🌴 ${de ? 'Tausch' : 'Swaps'}</span>
+              </div>
+              <div style="display:flex; gap:3px; font-size:9.5px; font-weight:700;">
+                <span class="pill-mini" style="background:var(--bg-olive-header); color:#fde68a;">${de ? 'Alle (19)' : 'All (19)'}</span>
+                <span class="pill-mini" style="border:1px solid var(--panel-border);">🟢 15</span>
+                <span class="pill-mini" style="border:1px solid var(--panel-border);">🟡 2</span>
+                <span class="pill-mini" style="border:1px solid var(--panel-border);">🔴 2</span>
+              </div>
+              <table class="m-table" style="font-size:10px;">
+                <tr><th>${de ? 'Auto' : 'Car'}</th><th>${de ? 'KM-Stand' : 'ODO'}</th><th>TÜV</th></tr>
+                <tr><td><span class="dot g"></span><b>AU TO 001</b></td><td>58420<br><span style="opacity:0.7;">${de ? 'bis Srv:' : 'to Srv:'} 21580</span></td><td>07.27</td></tr>
+                <tr><td><span class="dot y"></span><b>AU TO 004</b></td><td>148600<br><span style="color:#d97706; font-weight:800;">${de ? 'bis Srv:' : 'to Srv:'} 1400</span></td><td>01.27</td></tr>
+                <tr><td><span class="dot r"></span><b>AU TO 009</b></td><td>212450<br><span style="color:#ef4444; font-weight:800;">${de ? 'bis Srv:' : 'to Srv:'} -2450</span></td><td>12.26</td></tr>
+                <tr><td colspan="3" style="padding:0;"><div class="m-expand" style="font-size:9.5px;">🚘 <b>${L.model} 3</b> | 👤 ${L.drv} 9<br>⛽ <code>${L.fuelCard} 9</code> | 🔑 PIN: <code>****</code></div></td></tr>
+              </table>
+            </div>
+          </div>`;
+      }
+
+      // СЦЕНА 4: Таймлайн Диспетчера (📅 День) + Conflict + Split + Search
+      if (idx === 3) {
+        return `
+          <div class="desktop-frame">
+            <div class="mock-app-hdr">
+              <div style="display:flex; align-items:center; gap:8px;">
+                ${svgLogo(24)}
+                <div class="mock-tabs">
+                  <span class="mock-tab">📊 ${de ? 'Übersicht' : 'Summary'}</span>
+                  <span class="mock-tab active">📅 ${de ? 'Tag' : 'Day'}</span>
+                  <span class="mock-tab">🧩 ${de ? 'Woche' : 'Week'}</span>
+                  <span class="mock-tab">🚘 ${de ? 'Fuhrpark' : 'Fleet'}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="mock-tab" style="background:var(--accent-burgundy); border-color:var(--accent-gold);">+ Tour</span>
+                <span class="mock-date-pill">◀ 18.11.2026 (${L.days[2]}) ▶</span>
+                <span class="mock-tab" style="border-color:#fbbf24;">🔍</span>
+              </div>
+            </div>
+            <div class="tl-board">
+              <div class="tl-hours">
+                <div class="tl-h" style="height:30px;"></div>
+                ${["06:00","08:00","10:00","12:00","14:00","16:00","18:00","20:00","22:00"].map(h => `<div class="tl-h">${h}</div>`).join('')}
+              </div>
+              <div class="tl-cols">
+                <div class="tl-col">
+                  <div class="tl-col-hdr">👤 ${L.drv} 1</div>
+                  <div class="tl-card inprog" style="top:52px; height:128px;">
+                    <b>📍 ${L.route} 1</b><br>🕒 07:00–13:00 (6.00 h)<br>🚘 AU TO 001<br>🏢 ${L.zones[0]}<br>
+                    <span class="pill-mini" style="margin-top:3px; border:1px solid #d97706;">📋 PDF</span>
+                  </div>
+                </div>
+                <div class="tl-col">
+                  <div class="tl-col-hdr">👤 ${L.drv} 2</div>
+                  <div class="tl-card" style="top:78px; height:96px;">
+                    <b>📍 ${L.route} 2</b><br>🕒 08:15–12:30 (4.25 h)<br>🚘 AU TO 002
+                  </div>
+                  <div class="tl-card conflict" style="top:148px; height:112px;">
+                    <b>📍 ${L.route} 6 ⚠️</b><br>🕒 11:45–16:30 (4.75 h)<br>🚘 AU TO 002<br>
+                    <div style="margin-top:16px; background:var(--accent-burgundy); color:#fff; text-align:center; padding:2px; border-radius:3px; font-weight:800;">✏️ ${de ? 'Ändern / Split' : 'Edit / Split'}</div>
+                  </div>
+                </div>
+                <div class="tl-col">
+                  <div class="tl-col-hdr" style="background:#f2e7d5; color:#6b1d2f; flex-direction:column; line-height:1;">
+                    <span>👤 ${L.drv} 3</span><span style="font-size:9px;">🌴 ${de ? 'Urlaub' : 'Vacation'}</span>
+                  </div>
+                  <div class="tl-vac"></div>
+                </div>
+                <div class="tl-col">
+                  <div class="tl-col-hdr">👤 ${L.drv} 4</div>
+                  <div class="tl-card inprog" style="top:115px; height:120px;">
+                    <b>📍 ${L.route} 4</b><br>🕒 10:00–15:30 (5.50 h)<br>🚘 AU TO 004<br>🏢 ${L.zones[2]}
+                  </div>
+                </div>
+                <div class="tl-col">
+                  <div class="tl-col-hdr">👤 ${L.drv} 5</div>
+                  <div class="tl-card night" style="top:268px; height:126px;">
+                    <b>📍 ${L.night} 1</b><br>🕒 19:00–03:20 (8.33 h)<br>🚘 AU TO 005<br>🏢 ${L.zones[4]}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="width:270px; display:flex; flex-direction:column; gap:12px; flex-shrink:0;">
+            <div class="hero-card" style="padding:14px;">
+              <div style="font-size:12px; font-weight:800; color:var(--accent-gold-bright); margin-bottom:8px;">✂️ ${de ? 'Tour-Aktionen & Splitting' : 'Tour Actions & Splitting'}</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; font-size:10.5px; margin-bottom:8px;">
+                <span class="mock-tab">👤 ${de ? 'Fahrer' : 'Driver'}</span>
+                <span class="mock-tab active" style="background:var(--bg-olive-header); color:#fde68a;">✂️ ${de ? 'Teilen' : 'Split'}</span>
+                <span class="mock-tab">⏱️ ${de ? 'Zeit' : 'Time'}</span>
+                <span class="mock-tab">❌ ${de ? 'Storno' : 'Cancel'}</span>
+              </div>
+              <div style="font-size:11px; color:var(--text-sub); line-height:1.45;">
+                ${de ? 'Übergabezeit: <b>13:00</b> → Teil 1: <b>Fahrer 2</b>, Teil 2: <b>Fahrer 6</b>. Automatische Preis- & Stundenaufteilung.' : 'Handoff: <b>13:00</b> → Part 1: <b>Driver 2</b>, Part 2: <b>Driver 6</b>. Automatic hours & cost split.'}
+              </div>
+            </div>
+            <div class="hero-card" style="padding:14px;">
+              <div style="font-size:12px; font-weight:800; color:var(--accent-gold-bright); margin-bottom:6px;">🔍 ${de ? 'Globale Schnellsuche' : 'Instant Global Search'}</div>
+              <div style="padding:5px 8px; background:var(--app-bg); border:1px solid var(--accent-gold); border-radius:5px; font-size:11px; margin-bottom:7px;">${L.fuelCard} 2 / ${L.scanner} 2</div>
+              <div style="font-size:11px; line-height:1.45;">
+                ⛽ <b>${L.fuelCard} 2</b> → <b>AU TO 002</b> (PIN: <code>****</code>)<br>
+                📟 <b>${L.scanner} 2</b> → 👤 <b>${L.drv} 2</b>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // СЦЕНА 5: Матрица Песочницы (🧩 Неделя) с анимацией Drag & Drop
+      if (idx === 4) {
+        return `
+          <div class="desktop-frame">
+            <div class="mock-app-hdr">
+              <div style="display:flex; align-items:center; gap:8px;">
+                ${svgLogo(24)}
+                <div class="mock-tabs">
+                  <span class="mock-tab">📊 ${de ? 'Übersicht' : 'Summary'}</span>
+                  <span class="mock-tab">📅 ${de ? 'Tag' : 'Day'}</span>
+                  <span class="mock-tab active">🧩 ${de ? 'Woche' : 'Week'}</span>
+                  <span class="mock-tab">🚘 ${de ? 'Fuhrpark' : 'Fleet'}</span>
+                </div>
+              </div>
+              <span class="mock-date-pill">◀ 23.11.2026 (${L.days[0]}) ▶</span>
+            </div>
+            <div class="sb-matrix" style="position:relative;">
+              <!-- Летящая карточка Drag & Drop -->
+              <div class="flying-card">
+                <b>✋ ${L.extra} 1</b><br>🕒 11:00–15:30 • ${L.zones[1]}
+              </div>
+              <div class="sb-days">
+                <div class="sb-day">
+                  <div class="sb-day-hdr">${L.days[0]} [-]</div>
+                  <div style="padding:6px; display:flex; flex-direction:column; gap:6px; font-size:10px;">
+                    <div class="sb-drag-card"><b>${L.route} 1</b><br>${L.drv} 1 • 06:30–10:15</div>
+                    <div class="sb-drag-card"><b>${L.route} 2</b><br>${L.drv} 2 • 08:00–13:30</div>
+                  </div>
+                </div>
+                <div class="sb-day collapsed"><div class="sb-day-hdr" style="width:100%;">[+] ${L.days[1]}</div></div>
+                <div class="sb-day collapsed"><div class="sb-day-hdr" style="width:100%;">[+] ${L.days[2]}</div></div>
+                <div class="sb-day" style="background:rgba(34,197,94,0.06);">
+                  <div class="sb-day-hdr">${L.days[3]} [-]</div>
+                  <div style="padding:6px; display:flex; flex-direction:column; gap:6px; font-size:10px;">
+                    <div class="sb-drag-card"><b>${L.route} 3</b><br>${L.drv} 3 • 07:00–11:00</div>
+                    <div style="margin-top:44px; border:2px dashed #22c55e; border-radius:6px; padding:12px 6px; text-align:center; color:#4ade80; font-weight:800;">
+                      ⬇️ ${de ? 'Drop-Zone: Fahrer 4' : 'Drop Zone: Driver 4'}<br><span style="font-size:9px; opacity:0.8;">(${de ? 'Tag validiert: Do ✓' : 'Day validated: Th ✓'})</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="sb-day">
+                  <div class="sb-day-hdr">${L.days[4]} [-]</div>
+                  <div style="padding:6px; display:flex; flex-direction:column; gap:6px; font-size:10px;">
+                    <div class="sb-drag-card"><b>${L.route} 5</b><br>${L.drv} 5 • 09:00–14:00</div>
+                  </div>
+                </div>
+                <div class="sb-day collapsed"><div class="sb-day-hdr" style="width:100%;">[+] ${L.days[5]}</div></div>
+                <div class="sb-day collapsed"><div class="sb-day-hdr" style="width:100%;">[+] ${L.days[6]}</div></div>
+              </div>
+              <div class="sb-side">
+                <div style="font-size:11px; font-weight:800; border-bottom:1px solid var(--row-border); padding-bottom:4px;">
+                  ${de ? 'Offene Extra-Touren:' : 'Unassigned Tours:'}
+                </div>
+                <div class="sb-drag-card" style="opacity:0.45;"><b>${L.extra} 1</b><br>🕒 11:00–15:30</div>
+                <div class="sb-drag-card"><b>${L.extra} 2</b><br>🕒 14:00–18:00</div>
+                <div class="sb-drag-card"><b>${L.extra} 3</b><br>🕒 18:30–22:30</div>
+                <div style="margin-top:auto; display:flex; flex-direction:column; gap:5px;">
+                  <div style="background:var(--bg-olive-header); color:#fde68a; border:1px solid var(--accent-gold); padding:7px; border-radius:6px; text-align:center; font-weight:800; font-size:11px;">
+                    ✅ ${de ? 'Plan veröffentlichen' : 'Publish Plan'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // СЦЕНА 6: Автопарк 360° + Перерегистрация госномера (Old -> Live)
+      if (idx === 5) {
+        return `
+          <div class="desktop-frame">
+            <div class="mock-app-hdr">
+              <div style="display:flex; align-items:center; gap:8px;">
+                ${svgLogo(24)}
+                <div class="mock-tabs">
+                  <span class="mock-tab">📊 ${de ? 'Übersicht' : 'Summary'}</span>
+                  <span class="mock-tab">📅 ${de ? 'Tag' : 'Day'}</span>
+                  <span class="mock-tab active">🚘 ${de ? 'Fuhrpark' : 'Fleet'}</span>
+                </div>
+              </div>
+              <span style="font-size:11px; font-weight:700;">🟢 15 OK  |  🟡 2 ${de ? 'Warnung' : 'Warn'}  |  🔴 2 ${de ? 'Kritisch' : 'Crit'}</span>
+            </div>
+            <div class="fleet-grid">
+              <div class="f-card">
+                <div class="f-card-hdr"><span>AU TO 001</span><span style="color:var(--accent-gold-bright);">👤 ${L.drv} 1</span></div>
+                <div class="f-card-body">
+                  <div><b>${L.model} 1</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>${de ? 'KM-Stand:' : 'ODO:'}</span><b>58 420 km</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>${de ? 'Reifen (V/H):' : 'Tires (F/R):'}</span><b>80% / 75%</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>TÜV:</span><b>07.2027</b></div>
+                </div>
+              </div>
+              <div class="f-card yellow">
+                <div class="f-card-hdr"><span>AU TO 004</span><span style="color:var(--accent-gold-bright);">👤 ${L.drv} 4</span></div>
+                <div class="f-card-body">
+                  <div><b>${L.model} 2</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>${de ? 'KM-Stand:' : 'ODO:'}</span><b>148 600 km</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>${de ? 'Reifen (V/H):' : 'Tires (F/R):'}</span><b style="color:#d97706;">18% / 45%</b></div>
+                  <div style="color:#d97706; font-weight:800; margin-top:2px;">⚠️ ${de ? 'Service bald (1 400 km) • Reifen < 20%' : 'Service soon (1,400 km) • Tires < 20%'}</div>
+                </div>
+              </div>
+              <div class="f-card red">
+                <div class="f-card-hdr"><span>AU TO 009</span><span style="color:var(--accent-gold-bright);">👤 ${L.drv} 9</span></div>
+                <div class="f-card-body">
+                  <div><b>${L.model} 3</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>${de ? 'KM-Stand:' : 'ODO:'}</span><b>212 450 km</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>TÜV:</span><b style="color:#ef4444;">12.2026</b></div>
+                  <div style="color:#ef4444; font-weight:800; margin-top:2px;">🚨 ${de ? 'Service überfällig! • TÜV < 1 Mon.' : 'Service overdue! • TÜV < 1 mo'}</div>
+                </div>
+              </div>
+            </div>
+            <div style="margin:0 12px 12px 12px; padding:12px 14px; background:var(--panel-bg); border:1.5px solid var(--accent-gold); border-radius:10px; display:flex; justify-content:space-between; align-items:center; gap:14px;">
+              <div style="font-size:12px; line-height:1.45;">
+                <b style="color:var(--accent-gold-bright);">🔄 ${de ? 'Kennzeichen verändern (Umregistrierung ohne Archivverlust)' : 'License Plate Re-Registration (Zero History Loss)'}</b><br>
+                ${de
+                  ? 'Altes Kennzeichen <code>AU TO 007</code> wechselt automatisch in Status <b>Old</b> (im Archiv & Suche auffindbar). Neues Kennzeichen <code>AU TO 099</code> übernimmt lückenlos KM-Stand, Service-Intervall, Reifen, TÜV, Tankkarte & zukünftige Touren!'
+                  : 'Old plate <code>AU TO 007</code> moves to <b>Old</b> archive status (searchable for past logs). New plate <code>AU TO 099</code> inherits full ODO, service interval, tires, TÜV, fuel card & upcoming tours automatically!'}
+              </div>
+              <span class="pill-mini" style="background:var(--bg-olive-header); color:#fde68a; border:1px solid var(--accent-gold); padding:6px 12px; white-space:nowrap;">Old → Live ✓</span>
+            </div>
+          </div>`;
+      }
+
+      // СЦЕНА 7: Мобильный Кабинет Водителя («За рулем»)
+      if (idx === 6) {
+        return `
+          <div class="phone-frame" style="width:310px;">
+            <div class="phone-notch"><div class="phone-notch-pill"></div></div>
+            <div class="mock-app-hdr" style="padding:8px 10px;">
+              <div style="font-weight:800; font-size:12px; line-height:1.15;">👤 ${L.drv}<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;7</div>
+              <div style="display:flex; gap:4px;">
+                <span class="mock-tab" style="padding:4px 7px;">🔍</span>
+                <span class="mock-tab" style="padding:4px 7px;">📖</span>
+                <span class="mock-tab" style="padding:4px 7px;">${lang.toUpperCase()}</span>
+                <span class="mock-tab" style="padding:4px 7px;">☀️</span>
+                <span class="mock-tab" style="padding:3px 6px; background:rgba(107,29,47,0.7); border-color:#fbbf24;">${svgDoorLogout()}</span>
+              </div>
+            </div>
+            <div style="padding:14px; display:flex; flex-direction:column; gap:12px; flex:1;">
+              <div style="background:#195e36; color:#f5f5f4; padding:16px 14px; border-radius:10px; border-left:5px solid #d97706; font-weight:800; font-size:13.5px; box-shadow:0 6px 16px rgba(0,0,0,0.3);">
+                🔑 ${de ? 'Auto / Scanner übernehmen' : 'Accept Car / Scanner'}
+              </div>
+              <div style="background:#2d4239; color:#f5f5f4; padding:16px 14px; border-radius:10px; border-left:5px solid #d97706; font-weight:800; font-size:13.5px; box-shadow:0 6px 16px rgba(0,0,0,0.3);">
+                📋 ${de ? 'Monatliche Inspektion' : 'Monthly Vehicle Report'}
+              </div>
+              <div style="background:#6b1d2f; color:#f5f5f4; padding:16px 14px; border-radius:10px; border-left:5px solid #d97706; font-weight:800; font-size:13.5px; box-shadow:0 6px 16px rgba(0,0,0,0.3);">
+                🌴 ${de ? 'Urlaub / Frei / Tausch' : 'Vacation / Day Off / Swap'}
+              </div>
+              <div style="margin-top:auto; font-size:11px; color:var(--text-sub); text-align:center; padding:8px; background:var(--panel-bg); border-radius:8px; border:1px solid var(--panel-border);">
+                ⚡ ${de ? 'Kein Passwort nötig — Auto-Login über Telegram WebApp' : 'Zero passwords — instant auto-login via Telegram WebApp'}
+              </div>
+            </div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:16px; max-height:460px;">
+            <div class="hero-card" style="padding:18px;">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:#4ade80; margin-bottom:10px;">🔑 ${de ? 'Übergabe in 15 Sekunden' : '15-Second Shift Handover'}</div>
+                <div style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
+                  <div><span style="opacity:0.7;">${de ? 'Fahrzeug:' : 'Vehicle:'}</span><div style="padding:6px 8px; background:var(--app-bg); border:1px solid var(--panel-border); border-radius:5px; margin-top:2px;"><b>AU TO 007</b> (${L.model} 1)</div></div>
+                  <div><span style="opacity:0.7;">${L.scanner}:</span><div style="padding:6px 8px; background:var(--app-bg); border:1px solid var(--panel-border); border-radius:5px; margin-top:2px;"><b>${L.scanner} 7</b> <span style="opacity:0.65;">(${de ? 'vorausgefüllt' : 'auto-filled'})</span></div></div>
+                  <div><span style="opacity:0.7;">${de ? 'Aktueller KM-Stand:' : 'Current ODO:'}</span><div style="padding:6px 8px; background:var(--app-bg); border:1px solid var(--accent-gold); border-radius:5px; margin-top:2px;"><b>114 250 km</b></div></div>
+                </div>
+              </div>
+              <div style="font-size:11px; color:var(--text-sub); margin-top:10px;">✅ ${de ? 'Aktualisiert Fuhrpark, Log & sendet Telegram-Karte.' : 'Updates fleet, handover log & posts Telegram card.'}</div>
+            </div>
+
+            <div class="hero-card" style="padding:18px;">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--accent-gold-bright); margin-bottom:10px;">🤝 ${de ? 'Stundengenauer Fahrertausch' : 'Hourly Shift-Swap Request'}</div>
+                <div style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
+                  <div><span style="opacity:0.7;">${de ? 'Antragstyp:' : 'Request Type:'}</span><div style="padding:6px 8px; background:var(--app-bg); border:1px solid var(--panel-border); border-radius:5px; margin-top:2px;">🤝 <b>${de ? 'Fahrertausch' : 'Driver Swap'}</b></div></div>
+                  <div><span style="opacity:0.7;">${de ? 'Datum & Zeitfenster:' : 'Date & Time Window:'}</span><div style="padding:6px 8px; background:var(--app-bg); border:1px solid var(--accent-gold); border-radius:5px; margin-top:2px;"><b>20.11.2026 • 10:00 – 14:00</b></div></div>
+                  <div style="font-size:11px; background:rgba(217,119,6,0.12); padding:7px; border-radius:6px;">
+                    ⚡ ${de ? 'System filtert automatisch nur betroffene Touren in diesem Zeitfenster (<b>Route 7</b>).' : 'Backend automatically extracts only overlapping routes in this time window (<b>Route 7</b>).'}
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:11px; color:var(--text-sub); margin-top:10px;">✅ ${de ? 'Urlaub, Frei (max. 2 Tage) & Tausch direkt aus dem Cockpit.' : 'Vacation, Day Off (max 2 days) & Swaps right from mobile.'}</div>
+            </div>
+          </div>`;
+      }
+
+      // СЦЕНА 8: Telegram + n8n + Финальный слайд Автора
+      return `
+        <div style="display:grid; grid-template-columns:1fr 1.15fr; gap:18px; width:100%; height:100%; max-height:485px;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="hero-card" style="padding:16px; flex:1;">
+              <div style="font-size:13px; font-weight:800; color:var(--accent-gold-bright); margin-bottom:8px;">
+                ⚙️ ${de ? 'N8N-ORCHESTRIERUNG (CLOUD SERVER)' : 'N8N ORCHESTRATION PIPELINE (CLOUD)'}
+              </div>
+              <div style="display:flex; flex-direction:column; gap:7px; font-size:11.5px;">
+                <div class="db-node"><b>🔐 2FA Contact Auth</b> — ${de ? 'Telefon-Verifizierung & permanenter WebApp-Button' : 'Verified contact check & pinned WebApp button'}</div>
+                <div class="db-node"><b>🕖 19:00 Cron</b> — ${de ? 'Tagesplan in Fahrersprache + Schutz vor leerem Plan' : 'Tomorrow schedule in driver language + empty-plan guard'}</div>
+                <div class="db-node"><b>⏰ 30-Min Alarm</b> — ${de ? 'Wecker vor jeder Tour inkl. direktem PDF-Link' : 'Pre-tour reminder before every shift with PDF link'}</div>
+                <div class="db-node"><b>🔔 Webhook & Callbacks</b> — ${de ? 'Übergabe, Inspektion, Service-Alarm & 1-Klick-Freigabe' : 'Handover, inspection, service alerts & 1-click approvals'}</div>
+              </div>
+            </div>
+
+            <div class="hero-card" style="padding:16px; border-top:4px solid var(--accent-gold); background:linear-gradient(135deg, rgba(38,64,39,0.72), rgba(22,31,44,0.92)); color:#f5f5f4;">
+              <div style="font-size:11px; font-weight:800; letter-spacing:1.4px; color:#fbbf24; margin-bottom:4px;">
+                ${de ? 'KONZEPTION • ARCHITEKTUR • UMSETZUNG' : 'CONCEPT • ARCHITECTURE • FULL-STACK DELIVERY'}
+              </div>
+              <div style="font-size:16px; font-weight:900; margin-bottom:4px;">
+                ${de ? 'Offen für neue Projekte & Herausforderungen' : 'Open to New Projects & International Opportunities'}
+              </div>
+              <div style="font-size:12px; color:#cbd5e1; line-height:1.4;">
+                ${de
+                  ? 'Digitale Prozessoptimierung • Custom ERP/TMS • Low-Code & AI-Workflows (DACH / EU / Remote)'
+                  : 'Digital Process Transformation • Custom ERP/TMS • Low-Code & AI Workflows (DACH / EU / Global Remote)'}
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-frame" style="width:100%; max-width:none; border-radius:16px; border-width:2px; border-color:var(--panel-border);">
+            <div class="mock-app-hdr" style="background:#17212b; border-bottom-color:#2b5278;">
+              <span>🤖 <b>LogiControl • BOT</b> <span style="opacity:0.6; font-size:10px;">(System Info • Read-Only)</span></span>
+              <span style="color:#4ade80; font-size:10.5px;">● online</span>
+            </div>
+            <div class="tg-screen">
+              <div class="tg-msg">
+                <b>${de ? 'Dienstplan für morgen' : 'Schedule for tomorrow'}</b><br>
+                📅 ${L.days[3]}, 19.11.2026<br>
+                <b>${L.drv} 7</b>
+                <div class="tg-quote">
+                  <b>1. ${L.route} 7</b><br>
+                  🕒 08:30 – 13:30 • Auto: <b>AU TO 007</b> • ${L.zones[1]}
+                </div>
+                <div style="margin-top:4px; font-size:10px; opacity:0.8;">❗ ${de ? 'Wecker prüfen! PDF kommt in der Erinnerung.' : 'Check your alarm! PDF link arrives in the reminder.'}</div>
+              </div>
+
+              <div class="tg-msg">
+                ⏰ <b>${de ? 'Tour startet in 30 Minuten' : 'Tour starts in 30 minutes'}</b> — <b>${L.drv} 7</b>
+                <div class="tg-quote">
+                  <b>${L.route} 7</b> &nbsp; <span style="color:#fbbf24; font-weight:800;">[📋 PDF]</span><br>
+                  🕒 08:30 – 13:30 &nbsp;|&nbsp; ${L.zones[1]}
+                </div>
+              </div>
+
+              <div class="tg-msg">
+                🤝 <b>${de ? 'Fahrertausch' : 'Driver Swap'} • ${L.drv} 7</b>
+                <div class="tg-quote">
+                  📅 20.11.2026 (${L.days[4]}) • 🕒 10:00 – 14:00<br>
+                  <b>${de ? 'Betroffene Touren:' : 'Affected tours:'}</b> ${L.route} 7 (08:30–13:30)
+                </div>
+                <div class="tg-inline-btn">🙋‍♂️ ${de ? 'Bereit zur Vertretung' : 'Ready to cover'}</div>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                  <div class="tg-inline-btn" style="margin-top:0; color:#4ade80; border-color:rgba(74,222,128,0.4);">✅ ${de ? 'Genehmigen' : 'Approve'}</div>
+                  <div class="tg-inline-btn" style="margin-top:0; color:#f87171; border-color:rgba(248,113,113,0.4);">❌ ${de ? 'Ablehnen' : 'Decline'}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // --- ПОЗИЦИИ ВИРТУАЛЬНОГО КУРСОРА ПО СЦЕНАМ ---
+    const cursorTargets = [
+      { show: false },
+      { show: true, x: '72%', y: '48%' },
+      { show: true, x: '22%', y: '43%' },
+      { show: true, x: '34%', y: '56%' },
+      { show: true, x: '52%', y: '48%' },
+      { show: true, x: '68%', y: '74%' },
+      { show: true, x: '20%', y: '54%' },
+      { show: true, x: '74%', y: '74%' }
+    ];
+
+    function buildProgressBar() {
+      const bar = document.getElementById('progressBar');
+      let html = '';
+      for (let i = 0; i < 8; i++) {
+        let cls = i < curIdx ? 'done' : (i === curIdx ? 'active' : '');
+        html += `<div class="step-pill ${cls}" onclick="goToScene(${i})"><div class="step-pill-fill" id="fill-${i}"></div></div>`;
+      }
+      html += `<span class="scene-counter">0${curIdx + 1} / 08</span>`;
+      bar.innerHTML = html;
+    }
+
+    function renderCurrentScene() {
+      const L = T[lang];
+      const sc = L.scenes[curIdx];
+      document.getElementById('hudSub').innerText = L.hudSub;
+      document.getElementById('btnLang').innerText = lang.toUpperCase();
+      document.getElementById('btnPlay').innerText = isPlaying ? L.pause : L.play;
+
+      document.getElementById('sceneBadge').innerText = sc.badge;
+      document.getElementById('sceneTitle').innerText = sc.title;
+      document.getElementById('calloutText').innerHTML = sc.callout;
+      document.getElementById('calloutTags').innerHTML = sc.tags.map(t => `<span class="c-tag">${t}</span>`).join('');
+
+      const canvas = document.getElementById('sceneCanvas');
+      canvas.style.animation = 'none';
+      canvas.offsetHeight; // перезапуск анимации
+      canvas.style.animation = 'sceneFade 0.45s cubic-bezier(0.16, 1, 0.3, 1)';
+      canvas.innerHTML = renderSceneHTML(curIdx);
+
+      buildProgressBar();
+
+      // Анимация виртуального курсора
+      const cur = document.getElementById('vCursor');
+      const ct = cursorTargets[curIdx];
+      if (ct && ct.show) {
+        cur.classList.add('show');
+        setTimeout(() => { cur.style.left = ct.x; cur.style.top = ct.y; }, 120);
+      } else {
+        cur.classList.remove('show');
+      }
+
+      if (isPlaying) startProgressFill();
+    }
+
+    function startProgressFill() {
+      clearTimeout(sceneTimer);
+      if (progressAnim) cancelAnimationFrame(progressAnim);
+      const fill = document.getElementById('fill-' + curIdx);
+      const startTime = performance.now();
+
+      function tick(now) {
+        if (!isPlaying) return;
+        let pct = Math.min(100, ((now - startTime) / SCENE_DURATION) * 100);
+        if (fill) fill.style.width = pct + '%';
+        if (pct < 100) {
+          progressAnim = requestAnimationFrame(tick);
+        }
+      }
+      progressAnim = requestAnimationFrame(tick);
+
+      sceneTimer = setTimeout(() => {
+        if (!isPlaying) return;
+        curIdx = (curIdx + 1) % 8;
+        renderCurrentScene();
+      }, SCENE_DURATION);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      const L = T[lang];
+      document.getElementById('btnPlay').innerText = isPlaying ? L.pause : L.play;
+      if (isPlaying) {
+        startProgressFill();
+      } else {
+        clearTimeout(sceneTimer);
+        if (progressAnim) cancelAnimationFrame(progressAnim);
+      }
+    }
+
+    function stepScene(dir) {
+      curIdx = (curIdx + dir + 8) % 8;
+      renderCurrentScene();
+    }
+
+    function goToScene(idx) {
+      curIdx = idx;
+      renderCurrentScene();
+    }
+
+    function toggleLang() {
+      lang = (lang === 'de') ? 'en' : 'de';
+      renderCurrentScene();
+    }
+
+    function toggleTheme() {
+      isDark = !isDark;
+      document.body.classList.toggle('light-theme', !isDark);
+      document.getElementById('btnTheme').innerText = isDark ? '☀️' : '🌙';
+      renderCurrentScene();
+    }
+
+    // Клавиатурное управление (стрелки + пробел)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') stepScene(1);
+      if (e.key === 'ArrowLeft') stepScene(-1);
+      if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    });
+
+    // Первый рендер
+    renderCurrentScene();
+  </script>
+</body>
+</html>
